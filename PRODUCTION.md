@@ -2,8 +2,8 @@
 
 Actualizado el 15 de diciembre de 2026. El usuario eligió Render + PostgreSQL y el
 alojamiento de menor coste. `render.yaml` prepara una web gratuita y una base de
-datos gratuita en Virginia, con acceso a PostgreSQL solo por red privada. La creación
-del entorno remoto está pendiente de confirmar «My Workspace» en Render.
+datos gratuita en Virginia, con acceso a PostgreSQL solo por red privada. El proyecto de destino confirmado es `hospedapp`
+(`prj-dcgpnc8473hc73b6j7eg`), en My Workspace. Se utiliza un entorno `staging`.
 
 ## Coste y alcance
 
