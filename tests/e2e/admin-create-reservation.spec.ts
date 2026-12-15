@@ -1,6 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
 async function stay(page: Page, from: string, to: string) {
-  await page.getByRole("radio", { name: /^Casa del Bosque / }).check();
+  if (
+    await page
+      .getByRole("button", { name: "Cambiar alojamiento", exact: true })
+      .isVisible()
+  ) {
+    await page
+      .getByRole("button", { name: "Cambiar alojamiento", exact: true })
+      .click();
+  }
+  await page.getByRole("radio", { name: /^Casa del Bosque / }).click();
   await page.getByLabel("Fecha de entrada *", { exact: true }).fill(from);
   await page.getByLabel("Fecha de salida *", { exact: true }).fill(to);
   await page.getByLabel("Adultos *", { exact: true }).fill("2");

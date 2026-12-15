@@ -22,9 +22,14 @@ test("cada empresa conserva su catálogo, clientes y reservas separados", async 
       .getByRole("button", { name: "Crear empresa", exact: true })
       .click();
     companyId = (await (await created).json()).company.id;
-    await expect(page.getByLabel("Empresa activa")).toHaveValue(companyId!);
     await expect(
-      page.getByRole("heading", { name: "Panorama", exact: true }),
+      page.getByRole("link", {
+        name: `Perfil de empresa ${name}`,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Inicio", exact: true }),
     ).toBeVisible();
     await page.goto("/admin/reservas");
     await expect(
@@ -72,6 +77,7 @@ test("cada empresa conserva su catálogo, clientes y reservas separados", async 
     expect(
       (await request.delete("/api/alojamientos/casa-del-bosque")).status(),
     ).toBe(404);
+    await page.goto("/admin/empresa");
     await page.getByLabel("Empresa activa").selectOption("viaja-mania");
     await expect(page.getByLabel("Empresa activa")).toHaveValue("viaja-mania");
     await page.goto("/admin/usuarios");
@@ -86,6 +92,7 @@ test("cada empresa conserva su catálogo, clientes y reservas separados", async 
     expect(
       catalog.some((item: { slug: string }) => item.slug === propertySlug),
     ).toBe(false);
+    await page.goto("/admin/empresa");
     await page.getByLabel("Empresa activa").selectOption(companyId!);
     await expect(page.getByLabel("Empresa activa")).toHaveValue(companyId!);
     await page.goto("/admin/usuarios");

@@ -10,6 +10,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   return (
     <>
+      <div className="site-header-space" aria-hidden="true" />
       <header className="site-header">
         <Brand href="/" />
         <nav className="site-desktop-nav" aria-label="Navegación del sitio">
@@ -22,7 +23,12 @@ export function SiteHeader() {
             Alojamientos
           </Link>
           <Link href="/#destinos">Destinos</Link>
-          <Link href="/#tu-estancia">Tu estancia, paso a paso</Link>
+          <Link
+            href="/blog"
+            aria-current={pathname.startsWith("/blog") ? "page" : undefined}
+          >
+            Blog
+          </Link>
           <Link
             href="/nosotros"
             aria-current={pathname === "/nosotros" ? "page" : undefined}
@@ -32,7 +38,7 @@ export function SiteHeader() {
         </nav>
         <div className="site-header-actions">
           <Button asChild variant="secondary" className="site-owner-link">
-            <Link href="/administrar-mi-inmueble">Administrar mi inmueble</Link>
+            <Link href="/administrar-mi-inmueble">Asesoría</Link>
           </Button>
           <Button asChild variant="secondary" className="site-reservation-link">
             <Link href="/mi-reserva">
@@ -64,14 +70,14 @@ export function SiteHeader() {
           <Link href="/#destinos" onClick={() => setOpen(false)}>
             Destinos
           </Link>
-          <Link href="/#tu-estancia" onClick={() => setOpen(false)}>
-            Tu estancia, paso a paso
+          <Link href="/blog" onClick={() => setOpen(false)}>
+            Blog
           </Link>
           <Link href="/nosotros" onClick={() => setOpen(false)}>
             Nosotros
           </Link>
           <Link href="/administrar-mi-inmueble" onClick={() => setOpen(false)}>
-            Administrar mi inmueble
+            Asesoría
           </Link>
           <Link href="/mi-reserva" onClick={() => setOpen(false)}>
             Consultar mi reserva

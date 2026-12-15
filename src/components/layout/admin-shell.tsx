@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { type ReactNode } from "react";
 import Image from "next/image";
 import { CompanyContext } from "@/lib/companies/context";
 import type { Company } from "@/lib/companies/types";
@@ -13,44 +13,24 @@ import {
   Layers3,
   Building2,
   Users,
+  MessagesSquare,
 } from "lucide-react";
 import { Brand } from "./brand";
 const links = [
-  { href: "/admin", label: "Panorama", icon: LayoutDashboard },
+  { href: "/admin", label: "Inicio", icon: LayoutDashboard },
   { href: "/admin/alojamientos", label: "Alojamientos", icon: Building2 },
   { href: "/admin/reservas", label: "Reservas", icon: CalendarRange },
   { href: "/admin/usuarios", label: "Usuarios", icon: Users },
+  { href: "/admin/chat", label: "Chat", icon: MessagesSquare },
   { href: "/admin/configuracion", label: "Configuración", icon: Settings2 },
 ];
 export function AdminShell({
   children,
   company,
-  companies,
 }: {
   children: ReactNode;
   company: Company;
-  companies: Company[];
 }) {
-  const router = useRouter();
-  const [switching, setSwitching] = useState(false);
-  const [companyError, setCompanyError] = useState("");
-  async function switchCompany(id: string) {
-    setSwitching(true);
-    setCompanyError("");
-    try {
-      const response = await fetch("/api/empresas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "switch", id }),
-      });
-      if (!response.ok) throw new Error("No se pudo cambiar de empresa.");
-      router.push("/admin");
-      router.refresh();
-    } catch {
-      setCompanyError("No se pudo cambiar de empresa. Inténtalo de nuevo.");
-      setSwitching(false);
-    }
-  }
   const pathname = usePathname();
   const active = (href: string) =>
     pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
@@ -88,19 +68,6 @@ export function AdminShell({
               )}
               <strong>{company.name}</strong>
             </Link>
-            <select
-              aria-label="Empresa activa"
-              value={company.id}
-              disabled={switching}
-              onChange={(event) => switchCompany(event.target.value)}
-            >
-              {companies.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            {companyError && <p role="alert">{companyError}</p>}
           </div>
           <nav className="admin-nav" aria-label="Administración">
             {links.map((item) => (

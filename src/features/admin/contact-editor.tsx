@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,20 +12,27 @@ export function ContactEditor({
   onClose,
 }: {
   contact: Contact | null;
-  onSave: (contact: Contact) => void;
+  onSave: (contact: Contact) => void | Promise<unknown>;
   onClose: () => void;
 }) {
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const submissionId = useRef<string | null>(null);
   const value = contact ?? blankContact;
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    submissionId.current ??= contact?.id ?? crypto.randomUUID();
     const data = new FormData(event.currentTarget);
-    const next = { ...value, id: contact?.id ?? crypto.randomUUID() };
+    const next = { ...value, id: submissionId.current };
     for (const key of Object.keys(blankContact) as (keyof Contact)[]) {
       if (key !== "id") next[key] = String(data.get(key) ?? "");
     }
     try {
-      onSave(next);
+      await onSave(next);
       onClose();
     } catch (cause) {
       setError(
@@ -33,6 +40,9 @@ export function ContactEditor({
           ? cause.message
           : "No se pudo guardar el usuario.",
       );
+    } finally {
+      saving.current = false;
+      setBusy(false);
     }
   }
   function field(
@@ -152,7 +162,7 @@ export function ContactEditor({
               <Button type="button" variant="secondary" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button type="submit">
+              <Button type="submit" disabled={busy}>
                 {contact ? "Guardar cambios" : "Crear usuario"}
               </Button>
             </div>

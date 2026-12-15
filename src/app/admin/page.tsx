@@ -5,7 +5,7 @@ import { reservationRepository } from "@/lib/server/repository";
 import { PROPERTY_ID } from "@/lib/reservations/config";
 import { listBookingRequests } from "@/lib/server/booking-requests";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Panorama" };
+export const metadata = { title: "Inicio" };
 export default async function DashboardPage() {
   return (
     <Dashboard

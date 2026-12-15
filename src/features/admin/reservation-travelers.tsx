@@ -1,3 +1,9 @@
+"use client";
+import {
+  ColumnFilter,
+  FilterResults,
+  useColumnFilters,
+} from "@/components/tables/column-filters";
 import type { Reservation } from "@/lib/reservations/types";
 export function ReservationTravelers({
   reservation: r,
@@ -6,6 +12,15 @@ export function ReservationTravelers({
   reservation: Reservation;
   layout?: "cards" | "table";
 }) {
+  const filters = useColumnFilters();
+  const matches = (person: NonNullable<Reservation["travelers"]>[number]) =>
+    filters.matches({
+      name: person.name,
+      type: person.type === "child" ? `Niño ${person.age} años` : "Adulto",
+      document: `${person.documentType || "Sin tipo"} ${person.document || "Sin registrar"}`,
+      nationality: person.nationality || "Sin registrar",
+      contact: `${person.email || ""} ${person.phone || ""}`,
+    });
   return (
     <div className="reservation-travelers">
       <p>
@@ -26,6 +41,13 @@ export function ReservationTravelers({
           aria-label="Listado de huéspedes"
           tabIndex={0}
         >
+          {filters.active && (
+            <FilterResults
+              count={r.travelers.filter(matches).length}
+              total={r.travelers.length}
+              onClear={filters.clear}
+            />
+          )}
           <table className="document-travelers-table">
             <caption className="sr-only">
               Huéspedes e identificaciones de la reserva
@@ -39,16 +61,29 @@ export function ReservationTravelers({
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">Huésped</th>
-                <th scope="col">Tipo / edad</th>
-                <th scope="col">Identificación</th>
-                <th scope="col">Nacionalidad</th>
-                <th scope="col">Contacto</th>
+                {[
+                  { key: "name", label: "Huésped" },
+                  { key: "type", label: "Tipo / edad" },
+                  { key: "document", label: "Identificación" },
+                  { key: "nationality", label: "Nacionalidad" },
+                  { key: "contact", label: "Contacto" },
+                ].map((column) => (
+                  <th scope="col" key={column.key}>
+                    <ColumnFilter
+                      label={column.label}
+                      value={filters.values[column.key]}
+                      onChange={(value) => filters.set(column.key, value)}
+                    />
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {r.travelers.map((person, index) => (
-                <tr key={index}>
+                <tr
+                  key={index}
+                  className={matches(person) ? undefined : "table-filtered-out"}
+                >
                   <th scope="row">{person.name}</th>
                   <td>
                     {person.type === "child"
@@ -69,6 +104,13 @@ export function ReservationTravelers({
                   </td>
                 </tr>
               ))}
+              {!r.travelers.some(matches) && (
+                <tr className="table-no-results">
+                  <td colSpan={5}>
+                    No hay huéspedes que coincidan con los filtros.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

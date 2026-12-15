@@ -31,7 +31,7 @@ test("busca clientes al escribir y guarda cada adulto y niño en el documento", 
       .getByRole("group", { name: "Seleccionar alojamiento" })
       .getByRole("radio"),
   ).toHaveCount(1);
-  await page.getByRole("radio", { name: /^Patio del Mar/ }).check();
+  await page.getByRole("radio", { name: /^Patio del Mar/ }).click();
   await page
     .getByLabel("Fecha de entrada *", { exact: true })
     .fill("2027-05-10");
@@ -148,7 +148,7 @@ test("el selector actualiza alojamientos recién creados y conserva la selecció
     await page.getByRole("button", { name: "Actualizar alojamientos" }).click();
     const option = page.getByRole("radio", { name: new RegExp(name) });
     await expect(option).toBeVisible();
-    await option.check();
+    await option.click();
     await expect(page.locator(".selected-customer")).toContainText(name);
     await page
       .getByLabel("Buscar alojamiento", { exact: true })

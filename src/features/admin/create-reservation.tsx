@@ -29,6 +29,12 @@ import {
 } from "@/lib/users/contacts";
 import { useContacts } from "@/lib/users/use-contacts";
 import { useReservations } from "@/lib/reservations/use-reservations";
+import {
+  useBookingDrafts,
+  draftFormFields,
+  type BookingDraft,
+} from "@/lib/reservations/use-booking-drafts";
+import { Save } from "lucide-react";
 import { ContactEditor } from "./contact-editor";
 export function CreateReservation({
   initialReservations,
@@ -36,54 +42,73 @@ export function CreateReservation({
   initialProperties,
   initialReservation,
   editing = false,
+  initialDraft,
 }: {
   initialReservations: Reservation[];
   initialCustomerId: string;
   initialProperties: BookingProperty[];
   initialReservation?: Reservation;
   editing?: boolean;
+  initialDraft?: BookingDraft;
 }) {
   const router = useRouter();
+  const drafts = useBookingDrafts();
+  const form = useRef<HTMLFormElement>(null);
+  const draftId = useRef<string | null>(initialDraft?.id || null);
+  const [draftMessage, setDraftMessage] = useState("");
+  const [savingDraft, setSavingDraft] = useState(false);
   const directory = useContacts(reservationContacts(initialReservations));
   const bookings = useReservations(initialReservations);
   const [mode, setMode] = useState<"customer" | "guest">(
-    initialReservation && !customerIdFor(initialReservation)
-      ? "guest"
-      : "customer",
+    initialDraft?.mode ??
+      (initialReservation && !customerIdFor(initialReservation)
+        ? "guest"
+        : "customer"),
   );
   const [customerId, setCustomerId] = useState(
-    initialReservation
-      ? customerIdFor(initialReservation) || ""
-      : initialCustomerId,
+    initialDraft?.customerId ??
+      (initialReservation
+        ? customerIdFor(initialReservation) || ""
+        : initialCustomerId),
   );
   const [query, setQuery] = useState("");
   const [properties, setProperties] = useState(initialProperties);
   const [propertyQuery, setPropertyQuery] = useState("");
   const [propertyId, setPropertyId] = useState(
-    initialReservation?.propertyId || "",
+    initialDraft?.propertyId ?? initialReservation?.propertyId ?? "",
+  );
+  const [choosingProperty, setChoosingProperty] = useState(
+    !(initialDraft?.propertyId || initialReservation?.propertyId),
   );
   const [refreshing, setRefreshing] = useState(false);
   const [adults, setAdults] = useState(
-    initialReservation?.adults ?? initialReservation?.guests ?? 1,
+    initialDraft?.adults ??
+      initialReservation?.adults ??
+      initialReservation?.guests ??
+      1,
   );
-  const [children, setChildren] = useState(initialReservation?.children ?? 0);
+  const [children, setChildren] = useState(
+    initialDraft?.children ?? initialReservation?.children ?? 0,
+  );
   const [withChildren, setWithChildren] = useState(
-    !!initialReservation?.children,
+    initialDraft?.withChildren ?? !!initialReservation?.children,
   );
   const [holderTravels, setHolderTravels] = useState(
-    initialReservation?.holderTravels ?? true,
+    initialDraft?.holderTravels ?? initialReservation?.holderTravels ?? true,
   );
-  const [guest, setGuest] = useState(
-    initialReservation?.guestContact ?? { ...blankContact, id: "invited" },
-  );
+  const [guest, setGuest] = useState({
+    ...(initialReservation?.guestContact ?? { ...blankContact, id: "invited" }),
+    ...initialDraft?.guest,
+  });
   const [editor, setEditor] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [checkIn, setCheckIn] = useState(
-    editing ? initialReservation?.checkIn || "" : "",
+    initialDraft?.checkIn ?? (editing ? initialReservation?.checkIn || "" : ""),
   );
   const [checkOut, setCheckOut] = useState(
-    editing ? initialReservation?.checkOut || "" : "",
+    initialDraft?.checkOut ??
+      (editing ? initialReservation?.checkOut || "" : ""),
   );
   const submitting = useRef(false);
   const submissionId = useRef<string | null>(null);
@@ -93,6 +118,44 @@ export function CreateReservation({
   const propertyResults = searchBookingProperties(properties, propertyQuery);
   const childCount = withChildren ? children : 0;
   const totalGuests = adults + childCount;
+  async function saveDraft() {
+    if (!form.current || submitting.current || savingDraft) return;
+    setSavingDraft(true);
+    setError("");
+    try {
+      draftId.current ??= crypto.randomUUID();
+      await drafts.save({
+        id: draftId.current,
+        updatedAt: new Date().toISOString(),
+        mode,
+        customerId,
+        customerName: mode === "customer" ? selected?.name || "" : guest.name,
+        guest: { name: guest.name, email: guest.email, phone: guest.phone },
+        propertyId,
+        propertyName: selectedProperty?.name || "",
+        adults,
+        children,
+        withChildren,
+        holderTravels,
+        checkIn,
+        checkOut,
+        fields: draftFormFields(new FormData(form.current)),
+        reservationCode: initialReservation?.code,
+        editing,
+      });
+      setDraftMessage(
+        "Borrador guardado en este navegador. Puedes retomarlo desde Reservas.",
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "No se pudo guardar el borrador.",
+      );
+    } finally {
+      setSavingDraft(false);
+    }
+  }
   async function refreshProperties() {
     setRefreshing(true);
     try {
@@ -113,15 +176,15 @@ export function CreateReservation({
   const duration = nights(checkIn, checkOut);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || savingDraft) return;
     submitting.current = true;
     setPending(true);
     setError("");
     const data = new FormData(event.currentTarget);
-    submissionId.current ??= crypto.randomUUID();
+    submissionId.current ??= draftId.current ?? crypto.randomUUID();
     try {
       if (!propertyId) throw new Error("Selecciona un alojamiento.");
-      const latestProperties = await refreshProperties();
+      await refreshProperties();
       const reservation = await (editing ? bookings.update : bookings.create)(
         editing && initialReservation
           ? initialReservation.id
@@ -151,9 +214,9 @@ export function CreateReservation({
               : undefined,
           initialNotes: String(data.get("notes") ?? ""),
         },
-        directory.read,
-        latestProperties,
+        editing ? initialReservation?.updatedAt : undefined,
       );
+      if (draftId.current) await drafts.remove(draftId.current);
       router.push(`/admin/reservas/${reservation.code}`);
     } catch (cause) {
       setError(
@@ -174,9 +237,11 @@ export function CreateReservation({
           <h1>
             {editing
               ? `Editar reserva ${initialReservation?.code}`
-              : initialReservation
-                ? `Duplicar reserva ${initialReservation.code}`
-                : "Crear reserva"}
+              : initialDraft
+                ? "Retomar borrador"
+                : initialReservation
+                  ? `Duplicar reserva ${initialReservation.code}`
+                  : "Crear reserva"}
           </h1>
         </div>
       </div>
@@ -185,7 +250,12 @@ export function CreateReservation({
           Selecciona nuevas fechas y revisa los datos antes de crear la copia.
         </p>
       )}
-      <form onSubmit={submit} className="booking-create-form">
+      <form
+        ref={form}
+        onSubmit={submit}
+        onChange={() => setDraftMessage("")}
+        className="booking-create-form"
+      >
         <Panel className="record-panel">
           <h2>
             <UserRound size={20} />
@@ -354,7 +424,13 @@ export function CreateReservation({
                   aria-label="Buscar alojamiento"
                   placeholder="Buscar alojamiento, destino o zona…"
                   value={propertyQuery}
-                  onChange={(e) => setPropertyQuery(e.target.value)}
+                  onFocus={() => setChoosingProperty(true)}
+                  onChange={(e) => {
+                    setPropertyQuery(e.target.value);
+                    setChoosingProperty(true);
+                  }}
+                  aria-expanded={choosingProperty || !selectedProperty}
+                  aria-controls="booking-property-options"
                 />
               </div>
               <Button
@@ -385,48 +461,74 @@ export function CreateReservation({
                   {selectedProperty.destination} · Hasta{" "}
                   {selectedProperty.guests} huéspedes
                 </small>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setPropertyQuery("");
+                    setChoosingProperty((value) => !value);
+                  }}
+                  aria-expanded={choosingProperty}
+                  aria-controls="booking-property-options"
+                >
+                  {choosingProperty ? "Cerrar opciones" : "Cambiar alojamiento"}
+                </Button>
               </div>
             )}
-            <div
-              className="customer-options property-options"
-              role="group"
-              aria-label="Seleccionar alojamiento"
-            >
-              {propertyResults.length ? (
-                propertyResults.map((stay) => (
-                  <label
-                    className={
-                      propertyId === stay.slug
-                        ? "customer-option selected"
-                        : "customer-option"
-                    }
-                    key={stay.slug}
-                  >
-                    <input
-                      type="radio"
-                      name="propertyId"
-                      value={stay.slug}
-                      checked={propertyId === stay.slug}
-                      onChange={() => setPropertyId(stay.slug)}
-                    />
-                    <span>
-                      <strong>{stay.name}</strong>
-                      <small>
-                        {stay.destination}, {stay.region} · Hasta {stay.guests}{" "}
-                        huéspedes
-                        {stay.published === false ? " · Sin publicar" : ""}
-                      </small>
-                    </span>
-                  </label>
-                ))
-              ) : (
-                <p>
-                  {properties.length
-                    ? "No encontramos alojamientos con esa búsqueda."
-                    : "Todavía no hay alojamientos creados."}
-                </p>
-              )}
-            </div>
+            {(choosingProperty || !selectedProperty) && (
+              <div
+                id="booking-property-options"
+                className="customer-options property-options"
+                role="group"
+                aria-label="Seleccionar alojamiento"
+              >
+                {propertyResults.length ? (
+                  propertyResults.map((stay) => (
+                    <label
+                      className={
+                        propertyId === stay.slug
+                          ? "customer-option selected"
+                          : "customer-option"
+                      }
+                      key={stay.slug}
+                    >
+                      <input
+                        type="radio"
+                        name="propertyId"
+                        value={stay.slug}
+                        checked={propertyId === stay.slug}
+                        onChange={() => {
+                          setPropertyId(stay.slug);
+                          setChoosingProperty(false);
+                          setPropertyQuery("");
+                        }}
+                        onClick={() => {
+                          if (propertyId === stay.slug) {
+                            setChoosingProperty(false);
+                            setPropertyQuery("");
+                          }
+                        }}
+                      />
+                      <span>
+                        <strong>{stay.name}</strong>
+                        <small>
+                          {stay.destination}, {stay.region} · Hasta{" "}
+                          {stay.guests} huéspedes
+                          {stay.published === false ? " · Sin publicar" : ""}
+                        </small>
+                      </span>
+                    </label>
+                  ))
+                ) : (
+                  <p>
+                    {properties.length
+                      ? "No encontramos alojamientos con esa búsqueda."
+                      : "Todavía no hay alojamientos creados."}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <div className="contact-form-grid booking-stay-fields">
             <label className="contact-field">
@@ -435,7 +537,10 @@ export function CreateReservation({
                 className="input"
                 name="status"
                 aria-label={editing ? "Estado de la reserva" : "Estado inicial"}
-                defaultValue={editing ? initialReservation?.status : "pending"}
+                defaultValue={
+                  initialDraft?.fields.status ??
+                  (editing ? initialReservation?.status : "pending")
+                }
               >
                 {(editing ? statuses : (["pending", "confirmed"] as const)).map(
                   (status) => (
@@ -473,7 +578,11 @@ export function CreateReservation({
                 name="arrivalTime"
                 type="time"
                 required
-                defaultValue={initialReservation?.arrivalTime || "15:00"}
+                defaultValue={
+                  initialDraft?.fields.arrivalTime ??
+                  initialReservation?.arrivalTime ??
+                  "15:00"
+                }
               />
             </label>
           </div>
@@ -539,7 +648,11 @@ export function CreateReservation({
             <textarea
               className="input"
               name="notes"
-              defaultValue={initialReservation?.initialNotes || ""}
+              defaultValue={
+                initialDraft?.fields.notes ??
+                initialReservation?.initialNotes ??
+                ""
+              }
               rows={4}
               maxLength={4000}
               placeholder="Solicitudes especiales o indicaciones para recepción…"
@@ -561,6 +674,11 @@ export function CreateReservation({
           </label>
           <TravelerForms
             initial={initialReservation?.travelers}
+            initialValues={initialDraft?.fields}
+            restoreHolder={
+              initialDraft?.mode === mode &&
+              (mode === "guest" || initialDraft?.customerId === customerId)
+            }
             adults={adults}
             childCount={childCount}
             holderTravels={holderTravels}
@@ -572,7 +690,22 @@ export function CreateReservation({
             {error || directory.error || bookings.error}
           </p>
         )}
+        {draftMessage && (
+          <div className="booking-draft-status" role="status">
+            <span>{draftMessage}</span>
+            <Link href="/admin/reservas">Ver borradores</Link>
+          </div>
+        )}
         <div className="booking-submit">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={saveDraft}
+            disabled={pending || savingDraft || !drafts.ready}
+          >
+            <Save size={17} />
+            {savingDraft ? "Guardando borrador…" : "Guardar borrador"}
+          </Button>
           <Button variant="secondary" asChild>
             <Link href="/admin/reservas">Cancelar</Link>
           </Button>
@@ -580,6 +713,7 @@ export function CreateReservation({
             type="submit"
             disabled={
               pending ||
+              savingDraft ||
               !directory.ready ||
               !bookings.ready ||
               !!directory.error ||
@@ -598,8 +732,8 @@ export function CreateReservation({
         <ContactEditor
           contact={null}
           onClose={() => setEditor(false)}
-          onSave={(contact) => {
-            directory.save(contact);
+          onSave={async (contact) => {
+            await directory.save(contact);
             setCustomerId(contact.id);
             setQuery("");
           }}

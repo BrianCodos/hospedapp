@@ -1,4 +1,10 @@
 "use client";
+import {
+  ColumnFilter,
+  FilterResults,
+  useColumnFilters,
+} from "@/components/tables/column-filters";
+import { statusLabels, statuses } from "@/lib/reservations/types";
 import Link from "next/link";
 import { Eye, Pencil, Download, Copy, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -7,7 +13,11 @@ import { Button } from "@/components/ui/button";
 import { useReservations } from "@/lib/reservations/use-reservations";
 import { customerIdFor } from "@/lib/reservations/create";
 import type { Reservation } from "@/lib/reservations/types";
-import { formatDate, initials } from "@/lib/reservations/format";
+import {
+  formatDate,
+  initials,
+  modificationDate,
+} from "@/lib/reservations/format";
 import { ReservationStatusBadge } from "./status-badge";
 export function ReservationTable({
   reservations,
@@ -18,8 +28,32 @@ export function ReservationTable({
   const [deleting, setDeleting] = useState<Reservation | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const filters = useColumnFilters();
+  const filtered = reservations.filter((r) =>
+    filters.matches({
+      guest: `${r.guestName} ${r.unit}`,
+      code: r.code,
+      stay: `${formatDate(r.checkIn)} ${formatDate(r.checkOut)} ${r.checkIn} ${r.checkOut} ${r.guests} huéspedes`,
+      status: r.status,
+      modified: modificationDate(r.updatedAt).day,
+    }),
+  );
+  const columns = [
+    { key: "guest", label: "Huésped" },
+    { key: "code", label: "Código" },
+    { key: "stay", label: "Estancia" },
+    { key: "status", label: "Estado" },
+    { key: "modified", label: "Última modificación" },
+  ];
   return (
     <>
+      {filters.active && (
+        <FilterResults
+          count={filtered.length}
+          total={reservations.length}
+          onClear={filters.clear}
+        />
+      )}
       <div className="table-scroll">
         <table className="reservation-table">
           <caption className="sr-only">
@@ -28,17 +62,31 @@ export function ReservationTable({
           </caption>
           <thead>
             <tr>
-              <th>Huésped</th>
-              <th>Código</th>
-              <th>Estancia</th>
-              <th>Estado</th>
+              {columns.map((column) => (
+                <th scope="col" key={column.key}>
+                  <ColumnFilter
+                    label={column.label}
+                    value={filters.values[column.key]}
+                    onChange={(value) => filters.set(column.key, value)}
+                    type={column.key === "modified" ? "date" : "search"}
+                    options={
+                      column.key === "status"
+                        ? statuses.map((value) => ({
+                            value,
+                            label: statusLabels[value],
+                          }))
+                        : undefined
+                    }
+                  />
+                </th>
+              ))}
               <th>
                 <span className="sr-only">Detalle</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {reservations.map((r) => (
+            {filtered.map((r) => (
               <tr key={r.id}>
                 <td>
                   <div className="person">
@@ -82,6 +130,12 @@ export function ReservationTable({
                 </td>
                 <td>
                   <ReservationStatusBadge status={r.status} />
+                </td>
+                <td className="reservation-updated">
+                  <time dateTime={r.updatedAt}>
+                    {modificationDate(r.updatedAt).date}
+                  </time>
+                  <small>{modificationDate(r.updatedAt).time} · Bogotá</small>
                 </td>
                 <td>
                   <div className="reservation-row-actions">
@@ -128,6 +182,13 @@ export function ReservationTable({
                 </td>
               </tr>
             ))}
+            {!filtered.length && (
+              <tr>
+                <td className="table-no-results" colSpan={6}>
+                  No hay reservas que coincidan con los filtros.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

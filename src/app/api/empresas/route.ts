@@ -1,3 +1,5 @@
+import { readJson } from "@/lib/server/http";
+import { rejectCrossOrigin } from "@/lib/server/request-origin";
 import { NextResponse } from "next/server";
 import {
   companyCookie,
@@ -7,23 +9,14 @@ import {
 } from "@/lib/server/companies";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== request.headers.get("host"))
-        return NextResponse.json(
-          { error: "Origen no permitido." },
-          { status: 403 },
-        );
-    } catch {
-      return NextResponse.json(
-        { error: "Origen no permitido." },
-        { status: 403 },
-      );
-    }
-  }
+  const originError = rejectCrossOrigin(request);
+  if (originError) return originError;
   try {
-    const body = await request.json();
+    const body = (await readJson(request)) as {
+      action?: string;
+      id?: string;
+      company?: unknown;
+    };
     let company;
     if (body.action === "switch") {
       company = (await listCompanies()).find((item) => item.id === body.id);
@@ -45,7 +38,10 @@ export async function POST(request: Request) {
     response.cookies.set(companyCookie, company.id, {
       httpOnly: true,
       sameSite: "strict",
-      secure: new URL(request.url).protocol === "https:",
+      secure:
+        process.env.RENDER === "true" ||
+        (process.env.PUBLIC_SITE_URL || "").startsWith("https://") ||
+        new URL(request.url).protocol === "https:",
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });

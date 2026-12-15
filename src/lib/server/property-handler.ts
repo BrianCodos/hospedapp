@@ -1,3 +1,5 @@
+import { readJson } from "@/lib/server/http";
+import { rejectCrossOrigin } from "@/lib/server/request-origin";
 import "server-only";
 import { propertyEditorSchema } from "@/lib/catalog/editor-schema";
 import { deleteProperty, saveProperty } from "./catalog";
@@ -12,25 +14,15 @@ export async function handlePropertyWrite(request: Request, slug?: string) {
       { error: "La empresa activa cambió. Recarga la página." },
       { status: 409 },
     );
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== request.headers.get("host"))
-        return Response.json(
-          { error: "Origen no permitido." },
-          { status: 403 },
-        );
-    } catch {
-      return Response.json({ error: "Origen no permitido." }, { status: 403 });
-    }
-  }
+  const originError = rejectCrossOrigin(request);
+  if (originError) return originError;
   if (slug && !/^[a-z0-9-]+$/.test(slug))
     return Response.json(
       { error: "Alojamiento no encontrado." },
       { status: 404 },
     );
   const parsed = propertyEditorSchema.safeParse(
-    await request.json().catch(() => null),
+    await readJson(request).catch(() => null),
   );
   if (!parsed.success)
     return Response.json(
@@ -62,18 +54,8 @@ export async function handlePropertyDelete(request: Request, slug: string) {
       { error: "La empresa activa cambió. Recarga la página." },
       { status: 409 },
     );
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== request.headers.get("host"))
-        return Response.json(
-          { error: "Origen no permitido." },
-          { status: 403 },
-        );
-    } catch {
-      return Response.json({ error: "Origen no permitido." }, { status: 403 });
-    }
-  }
+  const originError = rejectCrossOrigin(request);
+  if (originError) return originError;
   if (!/^[a-z0-9-]+$/.test(slug))
     return Response.json(
       { error: "Alojamiento no encontrado." },

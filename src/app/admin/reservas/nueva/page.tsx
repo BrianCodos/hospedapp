@@ -7,12 +7,17 @@ export const metadata = { title: "Crear reserva" };
 export default async function NewReservationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cliente?: string; duplicar?: string }>;
+  searchParams: Promise<{
+    cliente?: string;
+    duplicar?: string;
+    borrador?: string;
+  }>;
 }) {
-  const { cliente, duplicar } = await searchParams;
+  const { cliente, duplicar, borrador } = await searchParams;
   return (
     <ReservationForm
       code={duplicar}
+      draftId={borrador}
       initialReservations={await reservationRepository.list(PROPERTY_ID)}
       initialCustomerId={cliente ?? ""}
       initialProperties={(await listProperties(true)).map(toBookingProperty)}

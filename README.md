@@ -1,5 +1,7 @@
 # Hospedapp
 
+> **Actualización de despliegue (15 diciembre 2026):** la aplicación ahora dispone de persistencia de servidor en PostgreSQL para reservas, clientes, borradores, chats, empresas, alojamientos, imágenes, solicitudes y documentos. Los apartados antiguos que describen localStorage o archivos locales documentan el prototipo anterior. Consulta [PRODUCTION.md](PRODUCTION.md) para la configuración vigente, pruebas y límites del entorno gratuito sin login. El despliegue en Render requiere completar la selección del espacio de trabajo; este repositorio no acredita que el servicio esté publicado.
+
 MVP local de consulta de reservas. Portal Estancia para el huésped y dashboard Panorama con fichas completas de reserva y directorio de usuarios para administración. **Solo datos ficticios, sin Twilio ni despliegue.**
 
 ## Ejecutar

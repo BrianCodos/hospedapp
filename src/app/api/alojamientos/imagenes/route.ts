@@ -1,21 +1,12 @@
+import { rejectCrossOrigin } from "@/lib/server/request-origin";
 import {
   MAX_IMAGE_BYTES,
   savePropertyImage,
 } from "@/lib/server/property-images";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== request.headers.get("host"))
-        return Response.json(
-          { error: "Origen no permitido." },
-          { status: 403 },
-        );
-    } catch {
-      return Response.json({ error: "Origen no permitido." }, { status: 403 });
-    }
-  }
+  const originError = rejectCrossOrigin(request);
+  if (originError) return originError;
   if (
     !["image/jpeg", "image/png", "image/webp"].includes(
       request.headers.get("content-type") || "",

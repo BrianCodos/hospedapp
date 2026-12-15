@@ -8,6 +8,7 @@ import { DemoReservationRepository } from "@/lib/reservations/demo-repository";
 import { reservationContacts } from "@/lib/users/contacts";
 import { documentData } from "@/lib/reservations/document-data";
 import {
+  findReservationDocumentByCode,
   saveReservationDocument,
   readReservationDocument,
   revokeReservationDocument,
@@ -83,4 +84,38 @@ it("rechaza solicitudes ajenas y documentos inválidos", async () => {
   expect((await POST(request("https://otro.example", "{}"))).status).toBe(403);
   expect((await POST(request("http://localhost", "{}"))).status).toBe(400);
   expect((await POST(request("http://localhost", "{"))).status).toBe(400);
+});
+
+it("consulta por número dentro de la empresa y respeta la revocación", async () => {
+  const store = await mkdtemp(path.join(os.tmpdir(), "hospedapp-code-test-"));
+  try {
+    const [reservation] = await new DemoReservationRepository().list(
+      "casa-del-bosque",
+    );
+    const data = documentData(reservation, undefined, "Notas de empresa A");
+    await saveReservationDocument(data, store, "empresa-a");
+    expect(
+      await findReservationDocumentByCode(reservation.code, "empresa-b", store),
+    ).toBeUndefined();
+    expect(
+      (
+        await findReservationDocumentByCode(
+          reservation.code,
+          "empresa-a",
+          store,
+        )
+      )?.notes,
+    ).toBe("Notas de empresa A");
+    await revokeReservationDocument(
+      reservation.source,
+      reservation.id,
+      store,
+      "empresa-a",
+    );
+    expect(
+      await findReservationDocumentByCode(reservation.code, "empresa-a", store),
+    ).toBeNull();
+  } finally {
+    await rm(store, { recursive: true, force: true });
+  }
 });

@@ -18,6 +18,12 @@ import {
   Coffee,
   ShieldCheck,
   Clock3,
+  LogIn,
+  LogOut,
+  CigaretteOff,
+  PartyPopper,
+  PawPrint,
+  UserRoundX,
 } from "lucide-react";
 import { listProperties } from "@/lib/server/catalog";
 import { PropertyStars } from "@/components/marketing/property-stars";
@@ -28,6 +34,7 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { ListingGallery } from "@/components/marketing/listing-gallery";
 import { ListingEstimator } from "@/components/marketing/listing-estimator";
+import { AmenityIcon } from "@/components/marketing/amenity-icon";
 import { PropertyCard } from "@/components/marketing/property-card";
 export async function generateMetadata({
   params,
@@ -140,7 +147,7 @@ export default async function StayPage({
               <div className="listing-amenities">
                 {stay.amenities.map((a) => (
                   <span key={a}>
-                    <Check size={18} />
+                    <AmenityIcon name={a} />
                     {a}
                   </span>
                 ))}
@@ -159,6 +166,26 @@ export default async function StayPage({
             />
           </div>
         </div>
+        <section
+          className="listing-section listing-restrictions"
+          aria-labelledby="restrictions-title"
+        >
+          <h2 id="restrictions-title">Lo que no está permitido</h2>
+          <ul>
+            <li>
+              <CigaretteOff size={24} aria-hidden="true" />
+              <span>Fumar</span>
+            </li>
+            <li>
+              <PawPrint size={24} aria-hidden="true" />
+              <span>Tener mascotas</span>
+            </li>
+            <li>
+              <UserRoundX size={24} aria-hidden="true" />
+              <span>Ingresar invitados no registrados</span>
+            </li>
+          </ul>
+        </section>
         <section className="listing-section" id="ubicacion">
           <h2>Dónde te alojarías</h2>
           <div className="property-location-grid">
@@ -241,7 +268,23 @@ export default async function StayPage({
               <h3>Normas del alojamiento</h3>
               <ul>
                 {stay.rules.map((rule) => (
-                  <li key={rule}>{rule}</li>
+                  <li key={rule}>
+                    {(() => {
+                      const Icon = /entrada/i.test(rule)
+                        ? LogIn
+                        : /salida/i.test(rule)
+                          ? LogOut
+                          : /huéspedes/i.test(rule)
+                            ? UsersRound
+                            : /fiestas/i.test(rule)
+                              ? PartyPopper
+                              : /fumar/i.test(rule)
+                                ? CigaretteOff
+                                : Check;
+                      return <Icon size={16} aria-hidden />;
+                    })()}
+                    <span>{rule}</span>
+                  </li>
                 ))}
               </ul>
             </article>
@@ -271,10 +314,10 @@ export default async function StayPage({
               <ArrowUpRight size={15} />
             </Link>
           </div>
-          <div className="property-grid">
+          <div className="property-grid listing-related-grid">
             {stays
               .filter((s) => s.slug !== stay.slug)
-              .slice(0, 6)
+              .slice(0, 5)
               .map((s) => (
                 <PropertyCard key={s.slug} stay={s} searchQuery={searchQuery} />
               ))}

@@ -18,7 +18,7 @@ export function SiteFooter() {
           <Link href="/nosotros">Nosotros</Link>
           <Link href="/alojamientos">Alojamientos</Link>
           <Link href="/#destinos">Destinos</Link>
-          <Link href="/#tu-estancia">Cómo consultar tu estancia</Link>
+          <Link href="/mi-reserva">Consulta tu reserva</Link>
         </nav>
         <nav aria-label="Tu reserva">
           <h2>Tu estancia</h2>
@@ -43,9 +43,6 @@ export function SiteFooter() {
       <div className="site-footer-bottom">
         <span>© {new Date().getFullYear()} Hospedapp</span>
         <span>Buenos lugares para quedarte.</span>
-        <a href="https://unsplash.com" target="_blank" rel="noreferrer">
-          Fotografía de referencia: Unsplash
-        </a>
       </div>
     </footer>
   );

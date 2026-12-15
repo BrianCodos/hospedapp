@@ -37,14 +37,19 @@ export function PropertyCard({
         <PropertyStars value={stay.stars} />
         <p>{stay.highlight}</p>
         <div className="property-features">
-          <span>
-            <BedDouble size={15} />
-            {stay.bedrooms}{" "}
-            {stay.bedrooms === 1 ? "habitación" : "habitaciones"}
+          <span
+            aria-label={`${stay.bedrooms} ${stay.bedrooms === 1 ? "habitación" : "habitaciones"}`}
+            title={`${stay.bedrooms} ${stay.bedrooms === 1 ? "habitación" : "habitaciones"}`}
+          >
+            <BedDouble size={15} aria-hidden />
+            {stay.bedrooms}
           </span>
-          <span>
-            <UsersRound size={15} />
-            Hasta {stay.guests} huéspedes
+          <span
+            aria-label={`Hasta ${stay.guests} huéspedes`}
+            title={`Hasta ${stay.guests} huéspedes`}
+          >
+            <UsersRound size={15} aria-hidden />
+            {stay.guests}
           </span>
         </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCompany } from "@/lib/companies/context";
-import { companyStorageKey } from "@/lib/companies/types";
+import { useReservations } from "@/lib/reservations/use-reservations";
 import { useState, type ReactNode, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -35,34 +34,28 @@ function Data({ label, children }: { label: string; children?: ReactNode }) {
     </div>
   );
 }
-function ReservationNotes({
-  code,
-  initialNotes = "",
-}: {
-  code: string;
-  initialNotes?: string;
-}) {
-  const company = useCompany();
-  const key = companyStorageKey(
-    `hospedapp.reservation-notes.v1.${code}`,
-    company.id,
-  );
+function ReservationNotes({ reservation }: { reservation: Reservation }) {
+  const { code, initialNotes = "" } = reservation;
+  const { saveNotes } = useReservations([reservation]);
+  const [saving, setSaving] = useState(false);
   const saved = useReservationNotes(code, initialNotes);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const notes = String(
       new FormData(event.currentTarget).get("notes") ?? "",
     ).trim();
+    setSaving(true);
     try {
-      localStorage.setItem(key, notes);
-      window.dispatchEvent(new Event("hospedapp:notes"));
+      await saveNotes(reservation.id, notes);
       setError("");
       setMessage("Notas guardadas.");
     } catch {
       setMessage("");
       setError("No se pudieron guardar las notas en este navegador.");
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -89,8 +82,8 @@ function ReservationNotes({
         />
         <div className="record-note-actions">
           <span role="status">{message}</span>
-          <Button type="submit" variant="secondary">
-            Guardar notas
+          <Button type="submit" variant="secondary" disabled={saving}>
+            {saving ? "Guardando…" : "Guardar notas"}
           </Button>
         </div>
         {(error || saved === null) && (
@@ -275,7 +268,7 @@ export function ReservationOverview({
             </h2>
             <ReservationTravelers reservation={r} />
           </Panel>
-          <ReservationNotes code={r.code} initialNotes={r.initialNotes} />
+          <ReservationNotes reservation={r} />
         </div>
         <div className="record-column">
           <Panel className="record-panel">
@@ -344,8 +337,8 @@ export function ReservationOverview({
         <ContactEditor
           contact={contact}
           onClose={() => setEditing(false)}
-          onSave={(value) => {
-            save(value);
+          onSave={async (value) => {
+            await save(value);
             setMessage("Datos del cliente actualizados.");
           }}
         />

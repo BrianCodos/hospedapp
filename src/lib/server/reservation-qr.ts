@@ -1,7 +1,9 @@
 import "server-only";
 import QRCode from "qrcode";
 export function reservationUrl(origin: string, token: string) {
-  const base = new URL(process.env.PUBLIC_SITE_URL || origin);
+  const base = new URL(
+    process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL || origin,
+  );
   if (
     !["http:", "https:"].includes(base.protocol) ||
     base.username ||
