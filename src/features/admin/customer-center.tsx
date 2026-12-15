@@ -172,8 +172,8 @@ export function CustomerCenter({
         <ContactEditor
           contact={contact}
           onClose={() => setEditing(false)}
-          onSave={(value) => {
-            directory.save(value);
+          onSave={async (value) => {
+            await directory.save(value);
             setMessage("Datos del cliente actualizados.");
           }}
         />

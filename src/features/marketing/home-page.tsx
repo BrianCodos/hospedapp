@@ -1,13 +1,9 @@
+import { ArticleCard } from "@/components/marketing/article-card";
+import { articles } from "@/lib/editorial/articles";
 import { Container } from "@/components/layout/container";
 import { ReservationLookup } from "@/components/marketing/reservation-lookup";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  ArrowRight,
-  Ticket,
-  ShieldCheck,
-  KeyRound,
-} from "lucide-react";
+import { ArrowUpRight, ArrowRight, Ticket } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { PropertyCard } from "@/components/marketing/property-card";
@@ -27,6 +23,11 @@ export function MarketingHome({ stays }: { stays: Stay[] }) {
       <SiteHeader />
       <main id="site-main">
         <Container className="home-search-wrap">
+          <p className="home-search-headline">
+            Tú traes los sueños,
+            <br />
+            <span>nosotros el lugar para cumplirlos.</span>
+          </p>
           <StaySearch
             destinationOptions={destinationOptions(
               stays.map((s) => s.destination),
@@ -34,7 +35,6 @@ export function MarketingHome({ stays }: { stays: Stay[] }) {
             capacityLimit={Math.max(1, ...stays.map((s) => s.guests))}
           />
           <div className="search-under">
-            <span>Explora espacios por destino y capacidad.</span>
             <Link href="/mi-reserva">
               <Ticket size={14} />
               ¿Ya tienes reserva? Consúltala aquí
@@ -50,7 +50,6 @@ export function MarketingHome({ stays }: { stays: Stay[] }) {
         >
           <div className="destination-heading">
             <div>
-              <span className="section-kicker">España, a tu manera</span>
               <h1 id="destinations-title">Tu próximo destino empieza aquí.</h1>
             </div>
           </div>
@@ -110,117 +109,109 @@ export function MarketingHome({ stays }: { stays: Stay[] }) {
         </Container>
         <Container
           as="section"
-          id="tu-estancia"
-          className="marketing-section journey-section"
+          id="articulos"
+          className="marketing-section"
+          aria-labelledby="travel-articles-title"
         >
           <div className="marketing-section-heading">
             <div>
-              <h2>
-                Menos preguntas.
-                <br />
-                Más tranquilidad.
-              </h2>
+              <h2 id="travel-articles-title">Ideas para tu próximo viaje</h2>
+              <p>
+                Descubre lugares, tradiciones y planes que merecen una escapada.
+              </p>
+            </div>
+            <Link className="editorial-link" href="/blog">
+              Ver todos los artículos <ArrowUpRight size={17} />
+            </Link>
+          </div>
+          <div className="travel-editorial-grid">
+            <ArticleCard article={articles[0]} featured />
+            <div className="travel-editorial-side">
+              <span className="travel-editorial-label">Sigue explorando</span>
+              {articles.slice(1).map((article) => (
+                <ArticleCard key={article.slug} article={article} />
+              ))}
             </div>
           </div>
-          <div className="journey-grid">
-            {[
-              {
-                icon: Ticket,
-                title: "Encuentra tu reserva",
-                copy: "Escribe tu código tal como lo recibiste, incluyendo los ceros del inicio.",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Verifica tus datos",
-                copy: "Completa la verificación antes de acceder a la información de tu estancia.",
-              },
-              {
-                icon: KeyRound,
-                title: "Prepara tu llegada",
-                copy: "Consulta el estado, las fechas y las indicaciones compartidas por el alojamiento.",
-              },
-            ].map(({ icon: Icon, title, copy }, i) => (
-              <article key={title}>
-                <div className="journey-step-top">
-                  <Icon size={23} />
-                  <span>0{i + 1}</span>
-                </div>
-                <h3>{title}</h3>
-                <p>{copy}</p>
-              </article>
-            ))}
-          </div>
         </Container>
-        <Container as="section" className="marketing-section faq-section">
-          <h2>Antes de empezar.</h2>
-          <div>
-            <details>
-              <summary>¿Puedo reservar un alojamiento desde esta web?</summary>
-              <p>
-                Puedes explorar alojamientos y enviar una solicitud con tus
-                fechas. La solicitud no confirma la reserva ni realiza cobros.
-              </p>
-            </details>
-            <details>
-              <summary>¿Qué necesito para consultar mi reserva?</summary>
-              <p>
-                Encontrarás el acceso a tu estancia en la sección Mi reserva.
-              </p>
-            </details>
-            <details>
-              <summary>¿Consultar confirma o modifica mi reserva?</summary>
-              <p>
-                No. La consulta muestra el estado que ya existe. Una reserva
-                pendiente seguirá pendiente.
-              </p>
-            </details>
-            <details>
-              <summary>¿En qué moneda se muestran los precios?</summary>
-              <p>
-                Los precios se muestran en euros (EUR). En la ficha puedes
-                consultar la tarifa por noche y el total estimado para las
-                fechas que elijas.
-              </p>
-            </details>
-            <details>
-              <summary>¿Puedo viajar con niños?</summary>
-              <p>
-                Sí. Indica los adultos y los niños que te acompañan, junto con
-                sus edades, al solicitar tu estancia. El grupo completo debe
-                respetar la capacidad del alojamiento.
-              </p>
-            </details>
-            <details>
-              <summary>¿Enviar una solicitud tiene algún cobro?</summary>
-              <p>
-                No. El formulario envía tu solicitud al equipo de Hospedapp. No
-                realiza pagos ni bloquea fechas.
-              </p>
-            </details>
-            <details>
-              <summary>¿Cómo puedo ofrecer mi inmueble a Hospedapp?</summary>
-              <p>
-                Completa el formulario de{" "}
-                <Link href="/administrar-mi-inmueble">
-                  Administrar mi inmueble
-                </Link>{" "}
-                con tus datos y la información inicial de la propiedad. La
-                solicitud llegará al equipo para su evaluación.
-              </p>
-            </details>
-            <details>
-              <summary>
-                ¿Dónde puedo enviar una petición, queja o sugerencia?
-              </summary>
-              <p>
-                Utiliza nuestro{" "}
-                <Link href="/pqrs">formulario de PQRS y atención</Link>. Allí
-                también puedes enviar solicitudes relacionadas con tus datos
-                personales.
-              </p>
-            </details>
-          </div>
-        </Container>
+        <section className="faq-band" aria-labelledby="faq-title">
+          <Container className="faq-section">
+            <div className="faq-intro">
+              <span>Preguntas frecuentes</span>
+              <h2 id="faq-title">Sabemos que puedes tener dudas.</h2>
+              <p>Aquí, algunas de las preguntas y sus respuestas.</p>
+            </div>
+            <div>
+              <details>
+                <summary>
+                  ¿Puedo reservar un alojamiento desde esta web?
+                </summary>
+                <p>
+                  Puedes explorar alojamientos y enviar una solicitud con tus
+                  fechas. La solicitud no confirma la reserva ni realiza cobros.
+                </p>
+              </details>
+              <details>
+                <summary>¿Qué necesito para consultar mi reserva?</summary>
+                <p>
+                  Encontrarás el acceso a tu estancia en la sección Mi reserva.
+                </p>
+              </details>
+              <details>
+                <summary>¿Consultar confirma o modifica mi reserva?</summary>
+                <p>
+                  No. La consulta muestra el estado que ya existe. Una reserva
+                  pendiente seguirá pendiente.
+                </p>
+              </details>
+              <details>
+                <summary>¿En qué moneda se muestran los precios?</summary>
+                <p>
+                  Los precios se muestran en euros (EUR). En la ficha puedes
+                  consultar la tarifa por noche y el total estimado para las
+                  fechas que elijas.
+                </p>
+              </details>
+              <details>
+                <summary>¿Puedo viajar con niños?</summary>
+                <p>
+                  Sí. Indica los adultos y los niños que te acompañan, junto con
+                  sus edades, al solicitar tu estancia. El grupo completo debe
+                  respetar la capacidad del alojamiento.
+                </p>
+              </details>
+              <details>
+                <summary>¿Enviar una solicitud tiene algún cobro?</summary>
+                <p>
+                  No. El formulario envía tu solicitud al equipo de Hospedapp.
+                  No realiza pagos ni bloquea fechas.
+                </p>
+              </details>
+              <details>
+                <summary>¿Cómo puedo ofrecer mi inmueble a Hospedapp?</summary>
+                <p>
+                  Completa el formulario de{" "}
+                  <Link href="/administrar-mi-inmueble">
+                    Administrar mi inmueble
+                  </Link>{" "}
+                  con tus datos y la información inicial de la propiedad. La
+                  solicitud llegará al equipo para su evaluación.
+                </p>
+              </details>
+              <details>
+                <summary>
+                  ¿Dónde puedo enviar una petición, queja o sugerencia?
+                </summary>
+                <p>
+                  Utiliza nuestro{" "}
+                  <Link href="/pqrs">formulario de PQRS y atención</Link>. Allí
+                  también puedes enviar solicitudes relacionadas con tus datos
+                  personales.
+                </p>
+              </details>
+            </div>
+          </Container>
+        </section>
       </main>
       <SiteFooter />
     </div>

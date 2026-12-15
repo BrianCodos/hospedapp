@@ -1,3 +1,5 @@
+import { hasDatabase } from "./database";
+import { listRecords, putRecord } from "./records";
 import "server-only";
 import { currentCompany } from "./companies";
 import { DEFAULT_COMPANY_ID } from "@/lib/companies/types";
@@ -9,6 +11,16 @@ export async function saveBookingRequest(
   request: BookingRequest,
   companyId = DEFAULT_COMPANY_ID,
 ) {
+  if (hasDatabase()) {
+    await putRecord(
+      "requests",
+      companyId,
+      request.id,
+      { ...request, companyId },
+      true,
+    );
+    return;
+  }
   await mkdir(directory, { recursive: true, mode: 0o700 });
   try {
     await writeFile(
@@ -22,6 +34,10 @@ export async function saveBookingRequest(
   }
 }
 export async function listBookingRequests(): Promise<BookingRequest[]> {
+  if (hasDatabase())
+    return (
+      await listRecords<BookingRequest>("requests", (await currentCompany()).id)
+    ).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   try {
     const files = await readdir(directory);
     const rows = await Promise.all(

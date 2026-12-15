@@ -1,4 +1,9 @@
 "use client";
+import {
+  ColumnFilter,
+  FilterResults,
+  useColumnFilters,
+} from "@/components/tables/column-filters";
 import Link from "next/link";
 import { useState } from "react";
 import { Plus, Search, Pencil, Users, Eye } from "lucide-react";
@@ -15,7 +20,18 @@ export function UsersList({ initialContacts }: { initialContacts: Contact[] }) {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Contact | null | undefined>();
   const [message, setMessage] = useState("");
-  const filtered = searchContacts(contacts, query);
+  const filters = useColumnFilters();
+  const searched = searchContacts(contacts, query);
+  const filtered = searched.filter((contact) =>
+    filters.matches({
+      name: contact.name,
+      contact: `${contact.email || "Sin correo"} ${contact.phone || "Sin teléfono"}`,
+      document: `${contact.document || "Sin registrar"} ${contact.documentType}`,
+      location:
+        [contact.city, contact.country].filter(Boolean).join(", ") ||
+        "Sin registrar",
+    }),
+  );
   return (
     <>
       <div className="page-heading">
@@ -56,7 +72,14 @@ export function UsersList({ initialContacts }: { initialContacts: Contact[] }) {
         {message}
       </p>
       <Panel>
-        {filtered.length ? (
+        {filters.active && (
+          <FilterResults
+            count={filtered.length}
+            total={searched.length}
+            onClear={filters.clear}
+          />
+        )}
+        {searched.length ? (
           <div className="table-scroll">
             <table className="users-table">
               <caption className="sr-only">
@@ -64,10 +87,20 @@ export function UsersList({ initialContacts }: { initialContacts: Contact[] }) {
               </caption>
               <thead>
                 <tr>
-                  <th>Usuario</th>
-                  <th>Contacto</th>
-                  <th>Documento</th>
-                  <th>Ubicación</th>
+                  {[
+                    { key: "name", label: "Usuario" },
+                    { key: "contact", label: "Contacto" },
+                    { key: "document", label: "Documento" },
+                    { key: "location", label: "Ubicación" },
+                  ].map((column) => (
+                    <th scope="col" key={column.key}>
+                      <ColumnFilter
+                        label={column.label}
+                        value={filters.values[column.key]}
+                        onChange={(value) => filters.set(column.key, value)}
+                      />
+                    </th>
+                  ))}
                   <th>
                     <span className="sr-only">Acciones</span>
                   </th>
@@ -128,6 +161,13 @@ export function UsersList({ initialContacts }: { initialContacts: Contact[] }) {
                     </td>
                   </tr>
                 ))}
+                {!filtered.length && (
+                  <tr>
+                    <td className="table-no-results" colSpan={5}>
+                      No hay usuarios que coincidan con los filtros.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -153,8 +193,8 @@ export function UsersList({ initialContacts }: { initialContacts: Contact[] }) {
         <ContactEditor
           contact={editing}
           onClose={() => setEditing(undefined)}
-          onSave={(contact) => {
-            save(contact);
+          onSave={async (contact) => {
+            await save(contact);
             setQuery("");
             setMessage(
               editing

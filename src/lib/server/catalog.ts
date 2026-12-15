@@ -1,3 +1,5 @@
+import { hasDatabase } from "./database";
+import { listPublicCatalogRecords, putRecord } from "./records";
 import "server-only";
 import { currentCompany } from "./companies";
 import { DEFAULT_COMPANY_ID } from "@/lib/companies/types";
@@ -12,17 +14,21 @@ export async function listProperties(
   includeUnpublished = false,
 ): Promise<Stay[]> {
   const all = new Map(seeds.map((s) => [s.slug, s]));
-  try {
-    const files = await readdir(directory);
-    for (const file of files.filter((f) => f.endsWith(".json"))) {
-      const stay: Stay = JSON.parse(
-        await readFile(path.join(directory, file), "utf8"),
-      );
+  if (hasDatabase()) {
+    for (const stay of await listPublicCatalogRecords<Stay>())
       all.set(stay.slug, stay);
+  } else
+    try {
+      const files = await readdir(directory);
+      for (const file of files.filter((f) => f.endsWith(".json"))) {
+        const stay: Stay = JSON.parse(
+          await readFile(path.join(directory, file), "utf8"),
+        );
+        all.set(stay.slug, stay);
+      }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
     }
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-  }
   const company = includeUnpublished ? await currentCompany() : null;
   return [...all.values()]
     .filter(
@@ -84,6 +90,10 @@ export async function saveProperty(data: PropertyEditorInput, slug?: string) {
       ),
     ],
   };
+  if (hasDatabase()) {
+    await putRecord("properties", stay.companyId!, nextSlug, stay);
+    return stay;
+  }
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const temporary = path.join(directory, `${nextSlug}.${randomUUID()}.tmp`);
   await writeFile(temporary, JSON.stringify(stay), { mode: 0o600 });
@@ -96,6 +106,14 @@ export async function deleteProperty(slug: string) {
     (stay) => stay.slug === slug,
   );
   if (!existing) return false;
+  if (hasDatabase()) {
+    await putRecord("properties", existing.companyId!, slug, {
+      ...existing,
+      deletedAt: new Date().toISOString(),
+      published: false,
+    });
+    return true;
+  }
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const temporary = path.join(directory, `${slug}.${randomUUID()}.tmp`);
   await writeFile(

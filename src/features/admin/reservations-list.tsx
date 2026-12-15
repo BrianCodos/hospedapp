@@ -1,5 +1,6 @@
 "use client";
 import { useReservations } from "@/lib/reservations/use-reservations";
+import { useBookingDrafts } from "@/lib/reservations/use-booking-drafts";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
@@ -26,6 +27,7 @@ export function ReservationsList({
   initialStatus?: string;
 }) {
   const { reservations, error } = useReservations(initialReservations);
+  const drafts = useBookingDrafts();
   const [filters, setFilters] = useState<ReservationFilters>({
     ...empty,
     status: initialStatus,
@@ -56,6 +58,57 @@ export function ReservationsList({
         <p className="form-error" role="alert">
           {error}
         </p>
+      )}
+      {drafts.error && (
+        <p className="form-error" role="alert">
+          {drafts.error}
+        </p>
+      )}
+      {!!drafts.drafts.length && (
+        <Panel className="booking-drafts-panel">
+          <div className="booking-drafts-heading">
+            <h2>
+              Borradores <span>{drafts.drafts.length}</span>
+            </h2>
+            <small>
+              Guardados en este navegador · No bloquean disponibilidad
+            </small>
+          </div>
+          <ul>
+            {drafts.drafts.map((draft) => (
+              <li key={draft.id}>
+                <div>
+                  <strong>{draft.customerName || "Cliente por definir"}</strong>
+                  <span>{draft.propertyName || "Alojamiento por definir"}</span>
+                </div>
+                <div className="draft-details">
+                  <span>
+                    {draft.checkIn || "Entrada pendiente"} ·{" "}
+                    {draft.checkOut || "Salida pendiente"}
+                  </span>
+                  <small>
+                    {draft.editing
+                      ? `Cambios de la reserva ${draft.reservationCode}`
+                      : "Nueva reserva"}{" "}
+                    ·{" "}
+                    {new Date(draft.updatedAt).toLocaleString("es-CO", {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    })}
+                  </small>
+                </div>
+                <Button asChild variant="secondary" size="sm">
+                  <Link
+                    href={`/admin/reservas/nueva?borrador=${draft.id}`}
+                    aria-label={`Retomar borrador de ${draft.customerName || "cliente por definir"}`}
+                  >
+                    Retomar borrador
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
       <Panel className="filter-panel">
         <div className="filters">

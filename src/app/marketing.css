@@ -3268,3 +3268,34 @@
     padding-inline: 20px;
   }
 }
+
+.listing-amenities svg {
+  flex-shrink: 0;
+}
+.listing-restrictions ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+}
+.listing-restrictions li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #dce5dd;
+  border-radius: 12px;
+  color: var(--foreground);
+}
+.listing-restrictions svg {
+  flex-shrink: 0;
+  color: #50725d;
+}
+@media (max-width: 640px) {
+  .listing-restrictions ul {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

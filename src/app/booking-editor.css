@@ -1,0 +1,177 @@
+.booking-submit {
+  flex-wrap: wrap;
+}
+.booking-draft-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--primary);
+  font-size: 14px;
+}
+.booking-draft-status a {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.booking-drafts-panel {
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+.booking-drafts-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.booking-drafts-heading h2 {
+  margin: 0;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.booking-drafts-heading h2 span {
+  background: var(--secondary);
+  color: var(--primary);
+  font-size: 12px;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.booking-drafts-heading small,
+.draft-details small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.booking-drafts-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.booking-drafts-panel li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 20px;
+}
+.booking-drafts-panel li + li {
+  border-top: 1px solid var(--border);
+}
+.booking-drafts-panel li > div {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.booking-drafts-panel li > div > span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.document-capture {
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.document-capture-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.document-capture-heading > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.document-capture-heading > span svg {
+  color: var(--primary);
+}
+.document-capture-heading small {
+  border-radius: 20px;
+  background: var(--secondary);
+  color: var(--primary);
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.document-capture > p {
+  font-size: 13px;
+  margin: 8px 0 12px;
+  color: var(--muted-foreground);
+}
+.document-capture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.document-capture > small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.document-capture-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--secondary);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 12px 0;
+}
+.document-capture-preview img {
+  width: 90px;
+  height: 62px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: white;
+}
+.document-capture-preview > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.document-capture-preview button {
+  border: 0;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted-foreground);
+  background: var(--card);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.document-capture > .document-capture-message {
+  color: var(--primary);
+  margin-bottom: 0;
+}
+.document-capture > .form-error {
+  color: var(--destructive);
+}
+@media (max-width: 700px) {
+  .booking-drafts-heading,
+  .booking-drafts-panel li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .booking-submit .button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

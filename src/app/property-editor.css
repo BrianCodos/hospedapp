@@ -356,7 +356,7 @@ fieldset:disabled .amenity-option {
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 .company-profile-link strong {
   font-size: 14px;

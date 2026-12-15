@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/server/http";
 import { readReservationDocument } from "@/lib/server/reservation-documents";
 import {
   reservationAccessToken,
@@ -26,9 +27,7 @@ export async function POST(request: Request) {
   }
   let input;
   try {
-    const raw = await request.text();
-    if (raw.length > 2048) throw Error();
-    input = JSON.parse(raw);
+    input = (await readJson(request, 2048)) as { access?: unknown };
   } catch {
     return Response.json(
       { error: "Revisa el enlace o código de acceso." },

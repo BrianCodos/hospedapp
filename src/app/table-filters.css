@@ -1,0 +1,92 @@
+.column-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.column-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #637985;
+  cursor: pointer;
+}
+.column-filter-toggle:hover,
+.column-filter-toggle.is-active {
+  background: #e4f0ef;
+  color: #125d64;
+  border-color: #a8c8c9;
+}
+.column-filter-control {
+  margin-top: 8px;
+}
+.column-filter-control input,
+.column-filter-control select {
+  width: 100%;
+  min-width: 110px;
+  max-width: 230px;
+  font: inherit;
+  font-size: 12px;
+  padding: 7px;
+  background: white;
+  color: #23343c;
+  border: 1px solid #cbd7dd;
+  border-radius: 5px;
+}
+.table-filter-results {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  color: #526a77;
+  font-size: 12px;
+  border-bottom: 1px solid #e1e8ec;
+}
+.table-filter-results button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #125d64;
+  cursor: pointer;
+  font: inherit;
+}
+.table-no-results {
+  text-align: center;
+  padding: 24px !important;
+  color: #637985;
+}
+.reservation-updated time {
+  display: block;
+  white-space: nowrap;
+}
+@media screen {
+  .table-filtered-out {
+    display: none !important;
+  }
+}
+@media print {
+  .column-filter-toggle,
+  .column-filter-control,
+  .table-filter-results,
+  .table-no-results {
+    display: none !important;
+  }
+}
+
+/* Keep every filter available through the table's horizontal scroll on mobile. */
+@media (max-width: 600px) {
+  .reservation-table th:nth-child(3),
+  .reservation-table td:nth-child(3) {
+    display: table-cell;
+  }
+}

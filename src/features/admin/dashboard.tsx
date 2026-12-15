@@ -41,20 +41,21 @@ export function Dashboard({
     <>
       <div className="page-heading">
         <div>
-          <h1>Panorama</h1>
+          <h1>Inicio</h1>
         </div>
-        <span className="date-chip">
-          <CalendarDays size={16} />
-          14 dic 2026
-        </span>
-      </div>
-      <div className="dashboard-create-action">
-        <Button asChild>
-          <Link href="/admin/reservas/nueva">
-            Crear reserva
-            <ArrowUpRight size={16} />
-          </Link>
-        </Button>
+        <div className="dashboard-heading-actions">
+          <span className="date-chip">
+            <CalendarDays size={16} />
+            14 dic 2026
+          </span>
+
+          <Button asChild>
+            <Link href="/admin/reservas/nueva">
+              Crear reserva
+              <ArrowUpRight size={16} />
+            </Link>
+          </Button>
+        </div>
       </div>
       {error && (
         <p className="form-error" role="alert">

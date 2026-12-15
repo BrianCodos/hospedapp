@@ -1,18 +1,23 @@
 import type { Traveler } from "@/lib/reservations/travelers";
 import { Input } from "@/components/ui/input";
 import type { Contact } from "@/lib/users/contacts";
+import { DocumentCapture } from "./document-capture";
 export function TravelerForms({
   adults,
   childCount,
   holderTravels,
   holder,
   initial = [],
+  initialValues,
+  restoreHolder = false,
 }: {
   adults: number;
   childCount: number;
   holderTravels: boolean;
   holder?: Contact;
   initial?: Traveler[];
+  initialValues?: Record<string, string>;
+  restoreHolder?: boolean;
 }) {
   return (
     <div className="traveler-forms">
@@ -31,6 +36,10 @@ export function TravelerForms({
               index
             ];
             const profile = copyHolder ? (holder ?? traveler) : traveler;
+            const restored = (field: string) =>
+              !copyHolder || restoreHolder
+                ? initialValues?.[`${prefix}-${field}`]
+                : undefined;
             const title =
               type === "adult" ? `Adulto ${index + 1}` : `Niño ${index + 1}`;
             return (
@@ -42,6 +51,7 @@ export function TravelerForms({
                   {title}
                   {copyHolder && " · Titular"}
                 </legend>
+                <DocumentCapture person={title} />
                 <div className="contact-form-grid">
                   <label className="contact-field">
                     <span>Nombre completo *</span>
@@ -50,7 +60,7 @@ export function TravelerForms({
                       required
                       minLength={2}
                       maxLength={200}
-                      defaultValue={profile?.name}
+                      defaultValue={restored("name") ?? profile?.name}
                     />
                   </label>
                   {type === "child" && (
@@ -59,7 +69,10 @@ export function TravelerForms({
                       <Input
                         name={`${prefix}-age`}
                         defaultValue={
-                          traveler?.type === "child" ? traveler.age : undefined
+                          restored("age") ??
+                          (traveler?.type === "child"
+                            ? traveler.age
+                            : undefined)
                         }
                         type="number"
                         min={0}
@@ -74,7 +87,9 @@ export function TravelerForms({
                     <select
                       className="input"
                       name={`${prefix}-documentType`}
-                      defaultValue={profile?.documentType ?? ""}
+                      defaultValue={
+                        restored("documentType") ?? profile?.documentType ?? ""
+                      }
                     >
                       <option value="">Sin registrar</option>
                       <option>Cédula de ciudadanía</option>
@@ -90,7 +105,7 @@ export function TravelerForms({
                     <Input
                       name={`${prefix}-document`}
                       maxLength={200}
-                      defaultValue={profile?.document}
+                      defaultValue={restored("document") ?? profile?.document}
                     />
                   </label>
                   <label className="contact-field">
@@ -98,7 +113,9 @@ export function TravelerForms({
                     <Input
                       name={`${prefix}-nationality`}
                       maxLength={200}
-                      defaultValue={traveler?.nationality}
+                      defaultValue={
+                        restored("nationality") ?? traveler?.nationality
+                      }
                     />
                   </label>
                   {type === "adult" && (
@@ -109,7 +126,7 @@ export function TravelerForms({
                           name={`${prefix}-email`}
                           type="email"
                           maxLength={200}
-                          defaultValue={profile?.email}
+                          defaultValue={restored("email") ?? profile?.email}
                         />
                       </label>
                       <label className="contact-field">
@@ -118,7 +135,7 @@ export function TravelerForms({
                           name={`${prefix}-phone`}
                           type="tel"
                           maxLength={30}
-                          defaultValue={profile?.phone}
+                          defaultValue={restored("phone") ?? profile?.phone}
                         />
                       </label>
                     </>

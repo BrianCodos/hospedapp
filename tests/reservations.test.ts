@@ -33,17 +33,27 @@ describe("Autorización de consultas", () => {
     await repo.verifyAndRead(PROPERTY_ID, "071438", "2468");
     expect(await repo.list(PROPERTY_ID)).toEqual(before);
   });
-  it("responde igual ante código inexistente o verificación incorrecta", async () => {
-    const request = (code: string, verification: string) =>
-      new Request("http://localhost/api/reservas/consultar", {
-        method: "POST",
-        body: JSON.stringify({ code, verification }),
-      });
-    const wrong = await POST(request("071438", "0000"));
-    const missing = await POST(request("000000", "2468"));
-    expect(wrong.status).toBe(404);
-    expect(await wrong.json()).toEqual(await missing.json());
-    expect(missing.headers.get("Cache-Control")).toBe("no-store");
+  it("consulta por número sin PIN y distingue reservas inexistentes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-14T15:00:00Z"));
+    try {
+      const request = (code: string) =>
+        new Request("http://localhost/api/reservas/consultar", {
+          method: "POST",
+          body: JSON.stringify({ code }),
+        });
+      const found = await POST(request("071438"));
+      expect(found.status).toBe(200);
+      const { reservation } = await found.json();
+      expect(reservation.code).toBe("071438");
+      expect(reservation).not.toHaveProperty("travelers");
+      expect(reservation).not.toHaveProperty("guestContact");
+      const missing = await POST(request("000000"));
+      expect(missing.status).toBe(404);
+      expect(missing.headers.get("Cache-Control")).toBe("no-store");
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("rechaza códigos numéricos que perderían el cero y JSON inválido", async () => {
     const numeric = await POST(

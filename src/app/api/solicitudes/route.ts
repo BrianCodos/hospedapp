@@ -1,4 +1,6 @@
+import { readJson } from "@/lib/server/http";
 import { z } from "zod";
+import { rejectCrossOrigin } from "@/lib/server/request-origin";
 import { listProperties } from "@/lib/server/catalog";
 import { estimateStay } from "@/lib/catalog/estimate";
 import { saveBookingRequest } from "@/lib/server/booking-requests";
@@ -21,14 +23,11 @@ const schema = z.object({
     .regex(/^\+?[\d\s()-]+$/),
 });
 export async function POST(request: Request) {
-  if (
-    request.headers.get("origin") &&
-    new URL(request.headers.get("origin")!).host !== request.headers.get("host")
-  )
-    return Response.json({ error: "Origen no permitido." }, { status: 403 });
+  const originError = rejectCrossOrigin(request);
+  if (originError) return originError;
   let body;
   try {
-    body = await request.json();
+    body = await readJson(request);
   } catch {
     return Response.json(
       { error: "Revisa los datos de la solicitud." },

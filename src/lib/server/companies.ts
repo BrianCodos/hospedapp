@@ -1,3 +1,5 @@
+import { hasDatabase } from "./database";
+import { listRecords, putRecord } from "./records";
 import "server-only";
 import { cookies } from "next/headers";
 import { mkdir, readdir, readFile, writeFile, rename } from "node:fs/promises";
@@ -12,6 +14,11 @@ const directory = path.join(process.cwd(), ".data", "companies");
 export const companyCookie = "hospedapp-company";
 export async function listCompanies(): Promise<Company[]> {
   const all = new Map([[defaultCompany.id, defaultCompany]]);
+  if (hasDatabase()) {
+    for (const company of await listRecords<Company>("companies", "global"))
+      all.set(company.id, company);
+    return [...all.values()];
+  }
   try {
     for (const file of await readdir(directory)) {
       if (!file.endsWith(".json")) continue;
@@ -36,6 +43,11 @@ export async function currentCompany() {
 }
 export async function saveCompany(input: unknown, id = randomUUID() as string) {
   const company = { ...companySchema.parse(input), id };
+  if (!/^[a-z0-9-]{1,200}$/.test(id)) throw new Error("Identificador inválido");
+  if (hasDatabase()) {
+    await putRecord("companies", "global", id, company);
+    return company;
+  }
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const temporary = path.join(directory, `${id}.${randomUUID()}.tmp`);
   await writeFile(temporary, JSON.stringify(company), { mode: 0o600 });

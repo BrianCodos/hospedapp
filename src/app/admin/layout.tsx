@@ -1,5 +1,5 @@
 import { AdminShell } from "@/components/layout/admin-shell";
-import { currentCompany, listCompanies } from "@/lib/server/companies";
+import { currentCompany } from "@/lib/server/companies";
 export default async function AdminLayout({
   children,
 }: {
@@ -7,11 +7,7 @@ export default async function AdminLayout({
 }) {
   const company = await currentCompany();
   return (
-    <AdminShell
-      key={company.id}
-      company={company}
-      companies={await listCompanies()}
-    >
+    <AdminShell key={company.id} company={company}>
       {children}
     </AdminShell>
   );

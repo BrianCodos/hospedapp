@@ -1,3 +1,8 @@
+import { readJson } from "@/lib/server/http";
+import { allReservations, allContacts } from "@/lib/server/reservations";
+import { documentData } from "@/lib/reservations/document-data";
+import { customerIdFor } from "@/lib/reservations/create";
+import { withCompanyTransaction } from "@/lib/server/database";
 import { currentCompany } from "@/lib/server/companies";
 import { documentDataSchema } from "@/lib/reservations/document-data";
 import {
@@ -22,11 +27,15 @@ export async function DELETE(request: Request) {
         { error: "La empresa activa cambió. Recarga la página." },
         { status: 409 },
       );
-    const { id, source } = await request.json();
+    const { id, source } = (await readJson(request, 2048)) as {
+      id?: unknown;
+      source?: unknown;
+    };
     if (
       typeof id !== "string" ||
       !id.length ||
       id.length > 200 ||
+      typeof source !== "string" ||
       !["admin", "demo"].includes(source)
     )
       return Response.json({ error: "Reserva inválida." }, { status: 400 });
@@ -50,17 +59,14 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Origen no permitido." }, { status: 403 });
   }
-  const text = await request.text();
-  if (text.length > 100000)
-    return Response.json(
-      { error: "Documento demasiado grande." },
-      { status: 413 },
-    );
   let input: unknown;
   try {
-    input = JSON.parse(text);
+    input = await readJson(request, 100000);
   } catch {
-    return Response.json({ error: "Documento inválido." }, { status: 400 });
+    return Response.json(
+      { error: "Documento inválido o demasiado grande." },
+      { status: 400 },
+    );
   }
   const parsed = documentDataSchema.safeParse(input);
   if (!parsed.success)
@@ -76,11 +82,31 @@ export async function POST(request: Request) {
         { error: "La empresa activa cambió. Recarga la página." },
         { status: 409 },
       );
-    const token = await saveReservationDocument(
-      { ...parsed.data, company: { name: company.name, logo: company.logo } },
-      undefined,
-      company.id,
-    );
+    const token = await withCompanyTransaction(company.id, async () => {
+      const reservation = (await allReservations(company.id)).find(
+        (row) =>
+          row.id === parsed.data.reservation.id &&
+          row.source === parsed.data.reservation.source,
+      );
+      if (!reservation) return null;
+      const contact =
+        (await allContacts(company.id)).find(
+          (row) => row.id === customerIdFor(reservation),
+        ) ?? reservation.guestContact;
+      return saveReservationDocument(
+        {
+          ...documentData(reservation, contact, reservation.initialNotes || ""),
+          company: { name: company.name, logo: company.logo },
+        },
+        undefined,
+        company.id,
+      );
+    });
+    if (!token)
+      return Response.json(
+        { error: "Reserva no encontrada." },
+        { status: 404 },
+      );
     const url = reservationUrl(origin, token);
     return Response.json(
       { url, qr: await reservationQr(url) },

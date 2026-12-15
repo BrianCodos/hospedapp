@@ -1,28 +1,14 @@
+import { readJson } from "@/lib/server/http";
+import { rejectCrossOrigin } from "@/lib/server/request-origin";
 import { contactSchema } from "@/lib/requests/contact";
 import { saveContactMessage } from "@/lib/server/contact-messages";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      if (new URL(origin).host !== request.headers.get("host"))
-        return Response.json(
-          { error: "Origen no permitido." },
-          { status: 403 },
-        );
-    } catch {
-      return Response.json({ error: "Origen no válido." }, { status: 403 });
-    }
-  }
+  const originError = rejectCrossOrigin(request);
+  if (originError) return originError;
   let body;
   try {
-    const raw = await request.text();
-    if (raw.length > 16000)
-      return Response.json(
-        { error: "Mensaje demasiado largo." },
-        { status: 413 },
-      );
-    body = JSON.parse(raw);
+    body = await readJson(request, 16000);
   } catch {
     return Response.json(
       { error: "Revisa los datos del formulario." },

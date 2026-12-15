@@ -54,6 +54,10 @@ export type GuestReservation = Pick<
 };
 export interface ReservationRepository {
   list(propertyId: string): Promise<Reservation[]>;
+  readByCode(
+    propertyId: string,
+    code: string,
+  ): Promise<GuestReservation | null>;
   verifyAndRead(
     propertyId: string,
     code: string,

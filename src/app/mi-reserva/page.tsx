@@ -1,20 +1,21 @@
-import { headers } from "next/headers";
-import { GuestPortal } from "@/features/guest/guest-portal";
-import { previewDocument } from "@/lib/reservations/preview";
-import { saveReservationDocument } from "@/lib/server/reservation-documents";
-import { reservationQr, reservationUrl } from "@/lib/server/reservation-qr";
-export const metadata = { title: "Mi estancia" };
-export default async function GuestPage() {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") || "127.0.0.1:3000";
-  const protocol =
-    requestHeaders.get("x-forwarded-proto") === "https" ? "https" : "http";
-  const token = await saveReservationDocument(previewDocument);
-  const url = reservationUrl(`${protocol}://${host}`, token);
+import { Container } from "@/components/layout/container";
+import { SiteHeader } from "@/components/marketing/site-header";
+import { SiteFooter } from "@/components/marketing/site-footer";
+import { ReservationSearch } from "@/features/guest/reservation-search";
+
+export const metadata = { title: "Consultar mi reserva" };
+
+export default function GuestPage() {
   return (
-    <GuestPortal
-      data={previewDocument}
-      link={{ url, qr: await reservationQr(url) }}
-    />
+    <div className="marketing-site">
+      <a className="skip-link" href="#guest-main">
+        Saltar al contenido
+      </a>
+      <SiteHeader />
+      <Container as="main" id="guest-main" className="reservation-search-page">
+        <ReservationSearch />
+      </Container>
+      <SiteFooter />
+    </div>
   );
 }

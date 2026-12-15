@@ -162,10 +162,17 @@ export class DemoReservationRepository implements ReservationRepository {
     code: string,
     verification: string,
   ): Promise<GuestReservation | null> {
+    if (pins[code] !== verification) return null;
+    return this.readByCode(propertyId, code);
+  }
+  async readByCode(
+    propertyId: string,
+    code: string,
+  ): Promise<GuestReservation | null> {
     const r = records.find(
       (r) => r.propertyId === propertyId && r.code === code,
     );
-    if (!r || pins[code] !== verification) return null;
+    if (!r) return null;
     const { unit, guestName, guests, checkIn, checkOut, status } = r;
     return {
       code: r.code,

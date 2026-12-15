@@ -1,3 +1,5 @@
+import { hasDatabase } from "./database";
+import { listRecords, putRecord } from "./records";
 import "server-only";
 import { currentCompany } from "./companies";
 import { DEFAULT_COMPANY_ID } from "@/lib/companies/types";
@@ -14,6 +16,17 @@ import path from "node:path";
 import type { ContactMessage } from "@/lib/requests/contact";
 const directory = path.join(process.cwd(), ".data", "contact-messages");
 export async function saveContactMessage(message: ContactMessage) {
+  if (hasDatabase()) {
+    const company = await currentCompany();
+    await putRecord(
+      "contact-messages",
+      company.id,
+      message.id,
+      { ...message, companyId: company.id },
+      true,
+    );
+    return;
+  }
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const temporary = path.join(directory, `${randomUUID()}.tmp`);
   await writeFile(
@@ -34,6 +47,13 @@ export async function saveContactMessage(message: ContactMessage) {
   }
 }
 export async function listContactMessages(): Promise<ContactMessage[]> {
+  if (hasDatabase())
+    return (
+      await listRecords<ContactMessage>(
+        "contact-messages",
+        (await currentCompany()).id,
+      )
+    ).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   let files: string[];
   try {
     files = await readdir(directory);

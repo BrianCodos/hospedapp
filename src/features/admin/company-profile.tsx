@@ -5,13 +5,31 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PropertyPhotos } from "@/components/editor/property-photos";
 import { useCompany } from "@/lib/companies/context";
-export function CompanyProfile() {
+import type { Company } from "@/lib/companies/types";
+export function CompanyProfile({ companies }: { companies: Company[] }) {
   const company = useCompany();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  async function switchCompany(id: string) {
+    if (busy || id === company.id) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/empresas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "switch", id }),
+      });
+      if (!response.ok) throw new Error("No se pudo cambiar de empresa.");
+      router.refresh();
+    } catch {
+      setError("No se pudo cambiar de empresa. Inténtalo de nuevo.");
+      setBusy(false);
+    }
+  }
   async function save(
     event: FormEvent<HTMLFormElement>,
     action: "create" | "update",
@@ -56,6 +74,24 @@ export function CompanyProfile() {
     <>
       <div className="page-heading">
         <h1>Perfil de empresa</h1>
+        {companies.length > 1 && (
+          <label className="company-select-field">
+            Cambiar de empresa
+            <select
+              className="input"
+              aria-label="Empresa activa"
+              value={company.id}
+              disabled={busy || uploading}
+              onChange={(event) => switchCompany(event.target.value)}
+            >
+              {companies.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <section className="panel property-editor">
         <form onSubmit={(event) => save(event, "update")}>
