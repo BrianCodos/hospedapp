@@ -1,0 +1,187 @@
+"use client";
+import Link from "next/link";
+import { Eye, Pencil, Download, Copy, Trash2 } from "lucide-react";
+import { useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Button } from "@/components/ui/button";
+import { useReservations } from "@/lib/reservations/use-reservations";
+import { customerIdFor } from "@/lib/reservations/create";
+import type { Reservation } from "@/lib/reservations/types";
+import { formatDate, initials } from "@/lib/reservations/format";
+import { ReservationStatusBadge } from "./status-badge";
+export function ReservationTable({
+  reservations,
+}: {
+  reservations: Reservation[];
+}) {
+  const bookings = useReservations(reservations);
+  const [deleting, setDeleting] = useState<Reservation | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <>
+      <div className="table-scroll">
+        <table className="reservation-table">
+          <caption className="sr-only">
+            Reservas del alojamiento. Selecciona un código para consultar el
+            detalle.
+          </caption>
+          <thead>
+            <tr>
+              <th>Huésped</th>
+              <th>Código</th>
+              <th>Estancia</th>
+              <th>Estado</th>
+              <th>
+                <span className="sr-only">Detalle</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {reservations.map((r) => (
+              <tr key={r.id}>
+                <td>
+                  <div className="person">
+                    <span className="avatar" aria-hidden>
+                      {initials(r.guestName)}
+                    </span>
+                    <span>
+                      {customerIdFor(r) ? (
+                        <Link
+                          className="reservation-client-link"
+                          href={`/admin/usuarios/${customerIdFor(r)}`}
+                        >
+                          <strong>{r.guestName}</strong>
+                        </Link>
+                      ) : (
+                        <Link
+                          className="reservation-client-link"
+                          href={`/admin/reservas/${r.code}#datos-cliente`}
+                        >
+                          <strong>{r.guestName}</strong>
+                        </Link>
+                      )}
+                      <small>{r.unit}</small>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <Link
+                    className="code-link"
+                    href={`/admin/reservas/${r.code}`}
+                    aria-label={`Ver reserva ${r.code}`}
+                  >
+                    {r.code}
+                  </Link>
+                </td>
+                <td>
+                  <span className="date-range">
+                    {formatDate(r.checkIn)} — {formatDate(r.checkOut)}
+                  </span>
+                  <small>{r.guests} huéspedes</small>
+                </td>
+                <td>
+                  <ReservationStatusBadge status={r.status} />
+                </td>
+                <td>
+                  <div className="reservation-row-actions">
+                    <Link
+                      href={`/admin/reservas/${r.code}/resumen`}
+                      aria-label={`Ver documento de reserva ${r.code}`}
+                      title="Ver"
+                    >
+                      <Eye size={17} />
+                    </Link>
+                    <Link
+                      href={`/admin/reservas/${r.code}/editar`}
+                      aria-label={`Editar reserva ${r.code}`}
+                      title="Editar"
+                    >
+                      <Pencil size={17} />
+                    </Link>
+                    <Link
+                      href={`/admin/reservas/${r.code}/resumen?exportar=1`}
+                      aria-label={`Exportar reserva ${r.code}`}
+                      title="Exportar PDF"
+                    >
+                      <Download size={17} />
+                    </Link>
+                    <Link
+                      href={`/admin/reservas/nueva?duplicar=${r.code}`}
+                      aria-label={`Duplicar reserva ${r.code}`}
+                      title="Duplicar"
+                    >
+                      <Copy size={17} />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleting(r);
+                        setError("");
+                      }}
+                      aria-label={`Borrar reserva ${r.code}`}
+                      title="Borrar"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Dialog.Root
+        open={!!deleting}
+        onOpenChange={(open) => {
+          if (!open && !busy) setDeleting(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="property-delete-overlay" />
+          <Dialog.Content className="property-delete-dialog">
+            <Dialog.Title>¿Borrar reserva {deleting?.code}?</Dialog.Title>
+            <Dialog.Description>
+              La reserva de {deleting?.guestName} se quitará del listado. El
+              perfil del cliente se conservará.
+            </Dialog.Description>
+            {error && (
+              <p role="alert" className="form-error">
+                {error}
+              </p>
+            )}
+            <div className="editor-actions">
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setDeleting(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                className="delete-property-button"
+                disabled={busy}
+                onClick={async () => {
+                  if (!deleting) return;
+                  setBusy(true);
+                  try {
+                    await bookings.remove(deleting.id);
+                    setDeleting(null);
+                  } catch {
+                    setError(
+                      "No pudimos borrar la reserva. Inténtalo de nuevo.",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? "Borrando…" : "Borrar reserva"}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  );
+}

@@ -1,0 +1,221 @@
+/* Page geometry: one source for page widths, gutters and section rhythm.
+   Print styles remain independent in reservation-document.css. */
+:root {
+  --layout-width: 1440px;
+  --layout-reading-width: 850px;
+  --layout-admin-width: 1500px;
+  --layout-gutter: 28px;
+  --layout-section-space: 64px;
+  --layout-page-top: 36px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
+@media (max-width: 760px) {
+  :root {
+    --layout-gutter: 20px;
+    --layout-section-space: 40px;
+    --layout-page-top: 24px;
+  }
+}
+@media screen {
+  .layout-container,
+  .marketing-site :is(.catalog-main, .listing-page, .about-page, .contact-page),
+  .guest-shell :is(.guest-access, .guest-content),
+  .design-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--layout-width);
+    margin-inline: auto;
+    padding-inline: var(--layout-gutter);
+  }
+  .layout-container-reading,
+  .marketing-site .legal-page {
+    width: 100%;
+    max-width: var(--layout-reading-width);
+    margin-inline: auto;
+    padding-inline: var(--layout-gutter);
+  }
+  #site-main > .layout-container {
+    width: 100%;
+    max-width: var(--layout-width);
+    margin-inline: auto;
+    padding-inline: var(--layout-gutter);
+  }
+  #site-main > .home-search-wrap:first-child {
+    padding-top: var(--layout-page-top);
+    margin-top: 0;
+  }
+  #site-main > .spain-destinations {
+    padding-top: var(--space-8);
+    padding-bottom: 0;
+  }
+  #site-main > :is(.marketing-section, .reservation-lookup-section) {
+    margin-top: var(--layout-section-space);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  #site-main > .faq-section {
+    margin-bottom: var(--layout-section-space);
+  }
+  .marketing-site .site-header,
+  .guest-shell .site-header {
+    max-width: none;
+    padding-inline: max(
+      var(--layout-gutter),
+      calc((100% - var(--layout-width)) / 2 + var(--layout-gutter))
+    );
+  }
+  .site-footer {
+    padding-inline: max(
+      var(--layout-gutter),
+      calc((100% - var(--layout-width)) / 2 + var(--layout-gutter))
+    );
+  }
+  .site-footer-main {
+    gap: var(--space-8);
+  }
+  .admin-shell :is(.admin-content, .admin-footer) {
+    width: 100%;
+    max-width: var(--layout-admin-width);
+    margin-inline: auto;
+    padding-inline: var(--layout-gutter);
+  }
+  .admin-shell .admin-topbar {
+    padding-inline: max(
+      var(--layout-gutter),
+      calc((100% - var(--layout-admin-width)) / 2 + var(--layout-gutter))
+    );
+  }
+}
+.reservation-lookup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--space-3);
+  background: #f4f7f3;
+}
+.reservation-lookup-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--primary);
+  background: white;
+  border-radius: var(--space-3);
+}
+.reservation-lookup-copy {
+  flex: 1;
+  min-width: 0;
+}
+.reservation-lookup h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.reservation-lookup p {
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.7;
+}
+.reservation-lookup .button {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .reservation-lookup {
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+  .reservation-lookup-icon {
+    display: none;
+  }
+  .reservation-lookup-copy {
+    flex-basis: 100%;
+  }
+  .reservation-lookup h2 {
+    font-size: 25px;
+  }
+  .reservation-lookup .button {
+    width: 100%;
+  }
+}
+
+/* Shared admin headings wrap their actions instead of widening the page. */
+.admin-content .page-heading {
+  flex-wrap: wrap;
+}
+.admin-content .page-heading > div {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .admin-content .page-heading {
+    gap: var(--space-4);
+  }
+  .admin-content .page-heading > .button {
+    max-width: 100%;
+  }
+}
+.reservation-lookup-form {
+  flex: 1.3;
+  min-width: 0;
+}
+.reservation-lookup-form label {
+  display: block;
+  font-size: var(--text-small);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+.reservation-lookup-fields {
+  display: flex;
+  gap: var(--space-3);
+}
+.reservation-lookup-fields .input {
+  min-width: 0;
+  flex: 1;
+}
+.reservation-lookup-form small {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+.reservation-lookup-form [role="alert"] {
+  margin-top: var(--space-3);
+  color: var(--destructive, #b42318);
+  font-size: var(--text-small);
+}
+.reservation-access-unavailable {
+  padding-block: var(--layout-section-space);
+  min-height: 50vh;
+}
+.reservation-access-unavailable h1 {
+  font-size: 32px;
+  margin-bottom: var(--space-6);
+}
+.reservation-access-unavailable p {
+  line-height: 1.8;
+  margin-bottom: var(--space-8);
+}
+.reservation-access-unavailable > a {
+  margin-right: var(--space-6);
+}
+@media (max-width: 1100px) {
+  .reservation-lookup {
+    flex-wrap: wrap;
+  }
+  .reservation-lookup-form {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .reservation-lookup-fields {
+    flex-direction: column;
+  }
+}
